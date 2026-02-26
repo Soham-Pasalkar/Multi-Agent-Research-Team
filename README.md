@@ -50,5 +50,4 @@ To enable scalability, all inter-agent communication passes through a **context 
 
 ---
 
-## 🏗️ Project Structure
 
