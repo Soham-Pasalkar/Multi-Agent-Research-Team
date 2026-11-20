@@ -1,6 +1,12 @@
 python-dotenv
 langchain
+langchain-core
 langgraph
 langchain-community
+langchain-ollama
 pydantic
 tiktoken
+duckduckgo-search
+rich
+pytest
+pypdf

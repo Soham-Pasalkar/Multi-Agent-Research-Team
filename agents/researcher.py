@@ -1,25 +1,40 @@
+from typing import Optional, List, Dict, Any
 from utils.llm import get_llm
+from utils.prompts import load_prompt_template
+from tools.search import format_search_results_for_prompt
 
-def researcher_agent(topic: str) -> str:
+DEFAULT_PERSONA_DIRECTIVE = (
+    "Conduct an objective, thorough empirical investigation covering recent developments, "
+    "technical trade-offs, and verified data points."
+)
+
+def researcher_agent(
+    topic: str,
+    search_results: Optional[List[Dict[str, Any]]] = None,
+    document_context: Optional[str] = None,
+    persona_directive: Optional[str] = None,
+    llm = None
+) -> str:
     """
     Researcher Agent:
-    Gathers factual, neutral information about the topic.
-    Avoids opinions, conclusions, or recommendations.
+    Synthesizes factual, structured information grounded strictly on live web search results
+    and optional local document excerpts. Embeds source citations as markdown hyperlinks.
     """
-    llm = get_llm()
+    if llm is None:
+        llm = get_llm()
 
-    prompt = f"""
-You are a research agent.
+    template = load_prompt_template("researcher")
+    
+    formatted_search = format_search_results_for_prompt(search_results or [])
+    doc_ctx = document_context or "No local documents provided."
+    directive = persona_directive or DEFAULT_PERSONA_DIRECTIVE
 
-Your task:
-- Collect factual, neutral, and well-structured information
-- Cover key concepts, background, and important points
-- Do NOT provide conclusions or opinions
-- Do NOT critique or judge
-
-Topic:
-{topic}
-"""
+    prompt = template.format(
+        topic=topic,
+        persona_directive=directive,
+        document_context=doc_ctx,
+        search_context=formatted_search
+    )
 
     response = llm.invoke(prompt)
     return response.content

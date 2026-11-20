@@ -1,33 +1,36 @@
+from typing import Optional
 from utils.llm import get_llm
+from utils.prompts import load_prompt_template
+from agents.personas import get_persona
 
-def synthesizer_agent(research_text: str, critique_text: str) -> str:
+def synthesizer_agent(
+    topic: str,
+    research_text: str,
+    critique_text: str,
+    persona_id: str = "general",
+    director_guidance: Optional[str] = None,
+    llm = None
+) -> str:
     """
     Synthesizer Agent:
-    Produces a final, structured research output by
-    reconciling research findings with critique.
-    Only retains claims that survive criticism.
+    Produces a final, executive-grade research dossier by reconciling research findings
+    with critical evaluation and optional human-in-the-loop director feedback.
     """
-    llm = get_llm()
+    if llm is None:
+        llm = get_llm()
 
-    prompt = f"""
-You are a synthesis agent.
+    persona = get_persona(persona_id)
+    template = load_prompt_template("synthesizer")
 
-Your task:
-- Produce a clear, structured research summary
-- Include only claims that survive the critique
-- Resolve conflicts between research and critique
-- Be precise and cautious
-- Do NOT invent new facts
-- Do NOT ignore criticism
+    guidance = director_guidance or "No custom director intervention; proceed with standard rigorous synthesis."
 
-Research:
-{research_text}
-
-Critique:
-{critique_text}
-
-Output a well-structured final research summary.
-"""
+    prompt = template.format(
+        topic=topic,
+        persona_synthesis_lens=persona.synthesis_lens,
+        research_text=research_text,
+        critique_text=critique_text,
+        director_guidance=guidance
+    )
 
     response = llm.invoke(prompt)
-    return response.content
+    return response.content.strip()
